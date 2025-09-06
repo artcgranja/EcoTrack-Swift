@@ -57,12 +57,15 @@ struct DashboardView: View {
                     }
                     .buttonStyle(PlainButtonStyle())
 
-                    DashboardCard(
-                        icon: "message.fill",
-                        title: "Feedback",
-                        subtitle: "Compartilhar opinião",
-                        isComingSoon: false
-                    )
+                    NavigationLink(destination: FeedbackView()) {
+                        DashboardCard(
+                            icon: "message.fill",
+                            title: "Feedback",
+                            subtitle: "Compartilhar opinião",
+                            isComingSoon: false
+                        )
+                    }
+                    .buttonStyle(PlainButtonStyle())
                 }
                 .padding(.horizontal)
 

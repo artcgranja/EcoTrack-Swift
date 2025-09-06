@@ -69,8 +69,7 @@ class AirQualityViewModel: NSObject, ObservableObject {
     }
     
     private func startLocationUpdates() {
-        guard locationManager.authorizationStatus == .authorizedWhenInUse ||
-              locationManager.authorizationStatus == .authorizedAlways else {
+        guard locationManager.authorizationStatus == .authorizedAlways else {
             return
         }
         
