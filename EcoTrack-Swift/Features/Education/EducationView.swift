@@ -9,349 +9,508 @@ import SwiftUI
 
 struct EducationView: View {
     @StateObject private var viewModel = EducationViewModel()
-    @State private var showingFilters = false
-
+    @State private var showingTipDetail = false
+    @State private var selectedTip: EducationTip?
+    
     var body: some View {
         NavigationView {
             ScrollView {
                 VStack(spacing: 24) {
                     // Header
                     VStack(spacing: 8) {
-                        Text("📚 Educação Sustentável")
+                        Text("📚 Educação Ambiental")
                             .font(.largeTitle)
                             .fontWeight(.bold)
-
-                        Text("Aprenda e contribua para um futuro mais sustentável")
+                        
+                        Text("Aprenda práticas sustentáveis para o dia a dia")
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }
                     .padding(.top)
-
-                    // Learning Progress
-                    LearningProgressCard(progress: viewModel.getLearningProgress())
+                    
+                    // Search Bar
+                    SearchBar(text: $viewModel.searchText)
                         .padding(.horizontal)
-
-                    // Search and Filters
-                    VStack(spacing: 16) {
-                        // Search Bar
-                        HStack {
-                            Image(systemName: "magnifyingglass")
+                    
+                    // Category Filter
+                    CategoryFilterView(
+                        selectedCategory: $viewModel.selectedCategory,
+                        onCategorySelected: viewModel.filterByCategory
+                    )
+                    .padding(.horizontal)
+                    
+                    // Loading State
+                    if viewModel.isLoading {
+                        VStack {
+                            ProgressView()
+                            Text("Carregando conteúdo educacional...")
                                 .foregroundColor(.secondary)
-                            TextField("Buscar conteúdo...", text: $viewModel.searchText)
-                                .textFieldStyle(.plain)
+                                .padding(.top, 8)
                         }
-                        .padding()
-                        .background(Color.white.opacity(0.9))
-                        .cornerRadius(12)
-                        .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
-                        .padding(.horizontal)
-
-                        // Quick Filters
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 12) {
-                                ForEach(EducationCategory.allCases, id: \.self) { category in
-                                    CategoryFilterButton(
-                                        category: category,
-                                        isSelected: viewModel.selectedCategory == category,
-                                        action: {
-                                            if viewModel.selectedCategory == category {
-                                                viewModel.setCategoryFilter(nil)
-                                            } else {
-                                                viewModel.setCategoryFilter(category)
-                                            }
-                                        }
-                                    )
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 40)
+                    } else {
+                        // Tips Section
+                        VStack(alignment: .leading, spacing: 16) {
+                            HStack {
+                                Text("💡 Dicas Sustentáveis")
+                                    .font(.headline)
+                                Spacer()
+                                if viewModel.filteredTips.count != viewModel.tips.count {
+                                    Text("\(viewModel.filteredTips.count) de \(viewModel.tips.count)")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
                                 }
                             }
                             .padding(.horizontal)
-                        }
-                    }
-
-                    // Featured Content
-                    if let featured = viewModel.getFeaturedContent() {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("⭐ Destaque")
-                                .font(.headline)
-                                .padding(.horizontal)
-
-                            FeaturedContentCard(content: featured) {
-                                // Handle content tap
-                            }
-                            .padding(.horizontal)
-                        }
-                    }
-
-                    // Content List
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Text("Conteúdo Educacional")
-                                .font(.headline)
-                            Spacer()
-                            Text("\(viewModel.contents.count) itens")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        .padding(.horizontal)
-
-                        if viewModel.isLoading {
-                            VStack {
-                                ProgressView()
-                                Text("Carregando conteúdo...")
-                                    .foregroundColor(.secondary)
-                                    .padding(.top, 8)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 40)
-                        } else if viewModel.contents.isEmpty {
-                            VStack(spacing: 16) {
-                                Image(systemName: "book.closed")
-                                    .font(.system(size: 48))
-                                    .foregroundColor(.secondary)
-                                Text("Nenhum conteúdo encontrado")
-                                    .font(.headline)
-                                    .foregroundColor(.secondary)
-                                Text("Tente ajustar os filtros de busca")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                                    .multilineTextAlignment(.center)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 40)
-                        } else {
-                            LazyVStack(spacing: 12) {
-                                ForEach(viewModel.contents, id: \.id) { content in
-                                    EducationContentCard(content: content) {
-                                        // Handle content tap
+                            
+                            if viewModel.filteredTips.isEmpty {
+                                EmptyStateView()
+                                    .padding(.horizontal)
+                            } else {
+                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 1), spacing: 16) {
+                                    ForEach(viewModel.filteredTips) { tip in
+                                        TipEducationCard(tip: tip) {
+                                            selectedTip = tip
+                                            showingTipDetail = true
+                                        }
                                     }
                                 }
+                                .padding(.horizontal)
                             }
-                            .padding(.horizontal)
+                        }
+                        
+                        // Articles Section
+                        if !viewModel.articles.isEmpty {
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text("📖 Artigos Educativos")
+                                    .font(.headline)
+                                    .padding(.horizontal)
+                                
+                                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 1), spacing: 16) {
+                                    ForEach(viewModel.articles) { article in
+                                        ArticleCard(article: article)
+                                    }
+                                }
+                                .padding(.horizontal)
+                            }
                         }
                     }
-
+                    
                     Spacer()
                 }
                 .padding(.bottom)
             }
             .navigationTitle("Educação")
-            #if !os(macOS)
-            .navigationBarTitleDisplayMode(.large)
-            #endif
-            .background(Color(.systemGroupedBackground))
+            .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showingTipDetail) {
+                if let tip = selectedTip {
+                    TipDetailView(tip: tip)
+                }
+            }
         }
     }
 }
 
-// MARK: - Supporting Views
-
-struct LearningProgressCard: View {
-    let progress: LearningProgress
-
+struct SearchBar: View {
+    @Binding var text: String
+    
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                Image(systemName: "chart.bar.fill")
-                    .foregroundColor(.green)
-                Text("Seu Progresso")
-                    .font(.headline)
-                Spacer()
-                Text("\(Int(progress.completionPercentage))%")
-                    .font(.title3)
-                    .fontWeight(.bold)
-                    .foregroundColor(.green)
+        HStack {
+            Image(systemName: "magnifyingglass")
+                .foregroundColor(.secondary)
+            
+            TextField("Pesquisar dicas...", text: $text)
+                .textFieldStyle(PlainTextFieldStyle())
+            
+            if !text.isEmpty {
+                Button(action: {
+                    text = ""
+                }) {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundColor(.secondary)
+                }
             }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.white.opacity(0.9))
+        .cornerRadius(10)
+        .shadow(color: Color.black.opacity(0.1), radius: 2, x: 0, y: 1)
+    }
+}
 
-            VStack(spacing: 8) {
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.secondary.opacity(0.2))
-                            .frame(height: 8)
-
-                        RoundedRectangle(cornerRadius: 4)
-                            .fill(Color.green)
-                            .frame(width: geometry.size.width * (progress.completionPercentage / 100), height: 8)
+struct CategoryFilterView: View {
+    @Binding var selectedCategory: EducationCategory
+    let onCategorySelected: (EducationCategory) -> Void
+    
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(EducationCategory.allCases, id: \.self) { category in
+                    CategoryChip(
+                        category: category,
+                        isSelected: selectedCategory == category
+                    ) {
+                        selectedCategory = category
+                        onCategorySelected(category)
                     }
                 }
-                .frame(height: 8)
-
-                HStack {
-                    Text("\(progress.completedContents) de \(progress.totalContents) concluídos")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    Text(progress.formattedTimeSpent)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                }
             }
+            .padding(.horizontal)
         }
-        .padding()
-        .background(Color.white.opacity(0.9))
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
     }
 }
 
-struct CategoryFilterButton: View {
+struct CategoryChip: View {
     let category: EducationCategory
     let isSelected: Bool
     let action: () -> Void
-
+    
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: category.icon)
-                    .font(.system(size: 14))
-                Text(category.rawValue)
+                    .font(.caption)
+                Text(category.displayName)
                     .font(.caption)
                     .fontWeight(.medium)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(isSelected ? Color.green.opacity(0.2) : Color.white.opacity(0.9))
-            .foregroundColor(isSelected ? .green : .primary)
+            .background(isSelected ? Color.green : Color.white.opacity(0.9))
+            .foregroundColor(isSelected ? .white : .primary)
             .cornerRadius(20)
-            .overlay(
-                RoundedRectangle(cornerRadius: 20)
-                    .stroke(isSelected ? Color.green : Color.secondary.opacity(0.3), lineWidth: 1)
-            )
+            .shadow(color: Color.black.opacity(0.1), radius: 2, x: 0, y: 1)
         }
+        .buttonStyle(PlainButtonStyle())
     }
 }
 
-struct FeaturedContentCard: View {
-    let content: EducationContent
-    let action: () -> Void
-
+struct TipEducationCard: View {
+    let tip: EducationTip
+    let onTap: () -> Void
+    
     var body: some View {
-        Button(action: action) {
+        Button(action: onTap) {
             VStack(alignment: .leading, spacing: 12) {
+                // Header with icon and category
                 HStack {
-                    Image(systemName: content.category.icon)
+                    Image(systemName: tip.categoryIcon)
+                        .font(.title2)
                         .foregroundColor(.green)
-                    Text(content.category.rawValue)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
+                    
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tip.categoryText)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        
+                        Text(tip.title)
+                            .font(.headline)
+                            .foregroundColor(.primary)
+                            .multilineTextAlignment(.leading)
+                    }
+                    
                     Spacer()
-                    Text(content.type.rawValue)
-                        .font(.caption)
-                        .foregroundColor(.orange)
+                    
+                    // Impact and difficulty badges
+                    VStack(spacing: 4) {
+                        ImpactBadge(impact: tip.impact)
+                        DifficultyBadge(difficulty: tip.difficulty)
+                    }
                 }
-
-                Text(content.title)
-                    .font(.headline)
-                    .lineLimit(2)
-
-                Text(content.description)
+                
+                // Description
+                Text(tip.description)
                     .font(.subheadline)
                     .foregroundColor(.secondary)
-                    .lineLimit(2)
-
-                HStack {
-                    Text(content.difficulty.rawValue)
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Color.blue.opacity(0.1))
-                        .foregroundColor(.blue)
-                        .cornerRadius(8)
-
-                    Spacer()
-
-                    HStack(spacing: 4) {
-                        Image(systemName: "clock")
-                            .font(.caption)
-                        Text(content.formattedTime)
-                            .font(.caption)
-                    }
-                    .foregroundColor(.secondary)
-
-                    if content.isCompleted {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.green)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                
+                // Tags
+                if !tip.tags.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(tip.tags, id: \.self) { tag in
+                                Text("#\(tag)")
+                                    .font(.caption2)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Color.green.opacity(0.1))
+                                    .foregroundColor(.green)
+                                    .cornerRadius(8)
+                            }
+                        }
+                        .padding(.horizontal, 1)
                     }
                 }
             }
             .padding()
             .background(Color.white.opacity(0.9))
-            .cornerRadius(12)
+            .cornerRadius(16)
             .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
         }
         .buttonStyle(PlainButtonStyle())
     }
 }
 
-struct EducationContentCard: View {
-    let content: EducationContent
-    let action: () -> Void
-
+struct ImpactBadge: View {
+    let impact: String
+    
+    private var color: Color {
+        switch impact.lowercased() {
+        case "high":
+            return .green
+        case "medium":
+            return .orange
+        case "low":
+            return .blue
+        default:
+            return .gray
+        }
+    }
+    
+    private var text: String {
+        switch impact.lowercased() {
+        case "high":
+            return "Alto"
+        case "medium":
+            return "Médio"
+        case "low":
+            return "Baixo"
+        default:
+            return "Variável"
+        }
+    }
+    
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                // Content Type Icon
-                ZStack {
-                    Circle()
-                        .fill(Color.green.opacity(0.1))
-                        .frame(width: 40, height: 40)
-                    Image(systemName: content.type.icon)
-                        .foregroundColor(.green)
-                }
+        Text(text)
+            .font(.caption2)
+            .fontWeight(.semibold)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(color)
+            .foregroundColor(.white)
+            .cornerRadius(4)
+    }
+}
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(content.title)
+struct DifficultyBadge: View {
+    let difficulty: String
+    
+    private var color: Color {
+        switch difficulty.lowercased() {
+        case "easy":
+            return .green
+        case "medium":
+            return .orange
+        case "hard":
+            return .red
+        default:
+            return .gray
+        }
+    }
+    
+    private var text: String {
+        switch difficulty.lowercased() {
+        case "easy":
+            return "Fácil"
+        case "medium":
+            return "Médio"
+        case "hard":
+            return "Difícil"
+        default:
+            return "Médio"
+        }
+    }
+    
+    var body: some View {
+        Text(text)
+            .font(.caption2)
+            .fontWeight(.semibold)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(color.opacity(0.2))
+            .foregroundColor(color)
+            .cornerRadius(4)
+    }
+}
+
+struct ArticleCard: View {
+    let article: EducationArticle
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Image(systemName: article.categoryIcon)
+                    .font(.title2)
+                    .foregroundColor(.blue)
+                
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(article.title)
                         .font(.headline)
-                        .lineLimit(1)
-
-                    Text(content.description)
+                        .foregroundColor(.primary)
+                    
+                    Text(article.subtitle)
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .lineLimit(2)
-
-                    HStack {
-                        Text(content.category.rawValue)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-
-                        Spacer()
-
-                        HStack(spacing: 4) {
-                            Image(systemName: "clock")
-                                .font(.caption2)
-                            Text(content.formattedTime)
-                                .font(.caption2)
-                        }
-                        .foregroundColor(.secondary)
-                    }
                 }
-
+                
                 Spacer()
-
-                if content.isCompleted {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
-                } else {
-                    Image(systemName: "chevron.right")
+                
+                VStack(spacing: 4) {
+                    Image(systemName: "clock")
+                        .font(.caption)
                         .foregroundColor(.secondary)
-                        .font(.system(size: 14))
+                    
+                    Text("\(article.readingTime) min")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
             }
-            .padding()
-            .background(Color.white.opacity(0.9))
-            .cornerRadius(12)
-            .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+            
+            // Tags
+            if !article.tags.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(article.tags, id: \.self) { tag in
+                            Text("#\(tag)")
+                                .font(.caption2)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.blue.opacity(0.1))
+                                .foregroundColor(.blue)
+                                .cornerRadius(8)
+                        }
+                    }
+                    .padding(.horizontal, 1)
+                }
+            }
         }
-        .buttonStyle(PlainButtonStyle())
+        .padding()
+        .background(Color.white.opacity(0.9))
+        .cornerRadius(16)
+        .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+    }
+}
+
+struct EmptyStateView: View {
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 50))
+                .foregroundColor(.secondary)
+            
+            Text("Nenhuma dica encontrada")
+                .font(.headline)
+                .foregroundColor(.secondary)
+            
+            Text("Tente ajustar os filtros ou termos de busca")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.vertical, 40)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+struct TipDetailView: View {
+    let tip: EducationTip
+    @Environment(\.presentationMode) var presentationMode
+    
+    var body: some View {
+        NavigationView {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    // Header
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Image(systemName: tip.categoryIcon)
+                                .font(.title)
+                                .foregroundColor(.green)
+                            
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(tip.categoryText)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                                
+                                Text(tip.title)
+                                    .font(.title2)
+                                    .fontWeight(.bold)
+                                    .foregroundColor(.primary)
+                            }
+                            
+                            Spacer()
+                        }
+                        
+                        HStack {
+                            ImpactBadge(impact: tip.impact)
+                            DifficultyBadge(difficulty: tip.difficulty)
+                            Spacer()
+                        }
+                    }
+                    .padding()
+                    .background(Color.white.opacity(0.9))
+                    .cornerRadius(16)
+                    .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+                    
+                    // Description
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Descrição")
+                            .font(.headline)
+                        
+                        Text(tip.description)
+                            .font(.body)
+                            .foregroundColor(.secondary)
+                    }
+                    .padding()
+                    .background(Color.white.opacity(0.9))
+                    .cornerRadius(16)
+                    .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+                    
+                    // Tags
+                    if !tip.tags.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Tags")
+                                .font(.headline)
+                            
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                                ForEach(tip.tags, id: \.self) { tag in
+                                    Text("#\(tag)")
+                                        .font(.caption)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .background(Color.green.opacity(0.1))
+                                        .foregroundColor(.green)
+                                        .cornerRadius(12)
+                                }
+                            }
+                        }
+                        .padding()
+                        .background(Color.white.opacity(0.9))
+                        .cornerRadius(16)
+                        .shadow(color: Color.black.opacity(0.1), radius: 4, x: 0, y: 2)
+                    }
+                    
+                    Spacer()
+                }
+                .padding()
+            }
+            .navigationTitle("Dica Sustentável")
+            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarItems(trailing: Button("Fechar") {
+                presentationMode.wrappedValue.dismiss()
+            })
+        }
     }
 }
 
 #if DEBUG
 struct EducationView_Previews: PreviewProvider {
     static var previews: some View {
-        NavigationView {
-            EducationView()
-        }
-        .preferredColorScheme(.light)
+        EducationView()
     }
 }
 #endif

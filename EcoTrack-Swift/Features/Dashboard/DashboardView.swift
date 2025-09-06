@@ -7,43 +7,6 @@
 
 import SwiftUI
 
-// Import other views and models
-// Note: In a SwiftUI app, these would typically be imported via module imports
-// For this demo, we'll assume they are available in the same target
-
-// Temporary type declarations for demo purposes
-struct SimpleTip {
-    let title: String
-    let description: String
-    let category: String
-    let icon: String
-}
-
-class DashboardViewModel: ObservableObject {
-    @Published var dailyTip: SimpleTip?
-
-    init() {
-        loadDailyTip()
-    }
-
-    private func loadDailyTip() {
-        dailyTip = SimpleTip(
-            title: "Use lâmpadas LED",
-            description: "Substitua lâmpadas incandescentes por LED para economizar energia.",
-            category: "Energia",
-            icon: "bolt.fill"
-        )
-    }
-}
-
-struct EducationView: View {
-    var body: some View {
-        Text("Página de Educação - Implementada!")
-            .font(.largeTitle)
-            .padding()
-    }
-}
-
 struct DashboardView: View {
     @StateObject private var viewModel = DashboardViewModel()
 
@@ -64,7 +27,7 @@ struct DashboardView: View {
 
                     // Cards de funcionalidades
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: 2), spacing: 16) {
-                        NavigationLink(destination: Text("Qualidade do Ar - Em desenvolvimento")) {
+                        NavigationLink(destination: AirQualityView()) {
                             DashboardCard(
                                 icon: "wind",
                                 title: "Qualidade do Ar",
@@ -74,7 +37,7 @@ struct DashboardView: View {
                         }
                         .buttonStyle(PlainButtonStyle())
 
-                        NavigationLink(destination: Text("Simulador - Em desenvolvimento")) {
+                        NavigationLink(destination: SimulatorView()) {
                             DashboardCard(
                                 icon: "chart.bar.fill",
                                 title: "Simulador",
@@ -84,21 +47,21 @@ struct DashboardView: View {
                         }
                         .buttonStyle(PlainButtonStyle())
 
-                        NavigationLink(destination: EducationView()) {
-                            DashboardCard(
-                                icon: "book.fill",
-                                title: "Educação",
-                                subtitle: "Aprenda sobre sustentabilidade",
-                                isComingSoon: false
-                            )
-                        }
-                        .buttonStyle(PlainButtonStyle())
+                    NavigationLink(destination: EducationView()) {
+                        DashboardCard(
+                            icon: "book.fill",
+                            title: "Educação",
+                            subtitle: "Aprenda sobre sustentabilidade",
+                            isComingSoon: false
+                        )
+                    }
+                    .buttonStyle(PlainButtonStyle())
 
                     DashboardCard(
                         icon: "message.fill",
                         title: "Feedback",
-                        subtitle: "Em breve",
-                        isComingSoon: true
+                        subtitle: "Compartilhar opinião",
+                        isComingSoon: false
                     )
                 }
                 .padding(.horizontal)

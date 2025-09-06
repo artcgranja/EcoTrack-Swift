@@ -6,140 +6,204 @@
 //
 
 import Foundation
+import Combine
 
-/// ViewModel responsible for managing education content and user progress
+/// ViewModel responsible for managing educational content and tips
+@MainActor
 class EducationViewModel: ObservableObject {
-    @Published var contents: [EducationContent] = []
-    @Published var selectedCategory: EducationCategory?
-    @Published var selectedType: EducationContentType?
+    // MARK: - Published Properties
+    @Published var tips: [EducationTip] = []
+    @Published var articles: [EducationArticle] = []
+    @Published var filteredTips: [EducationTip] = []
+    @Published var selectedCategory: EducationCategory = .all
     @Published var isLoading = false
     @Published var searchText = ""
-
-    private var allContents: [EducationContent] = []
-
+    
+    // MARK: - Private Properties
+    private var cancellables = Set<AnyCancellable>()
+    
+    // MARK: - Initialization
     init() {
-        loadContents()
+        setupSearchAndFilter()
+        loadEducationalContent()
     }
-
-    /// Load all education contents
-    private func loadContents() {
+    
+    // MARK: - Public Methods
+    
+    /// Load educational content from resources
+    func loadEducationalContent() {
         isLoading = true
-
-        // Simulate async loading
+        
+        // Simulate loading delay for better UX
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self = self else { return }
-            self.allContents = EducationContent.mockContents
-            self.contents = self.allContents
-            self.isLoading = false
+            self?.loadTipsFromJSON()
+            self?.loadMockArticles()
+            self?.isLoading = false
         }
     }
-
-    /// Filter contents based on search and filters
-    private func filterContents() {
-        var filtered = allContents
-
-        // Filter by category
-        if let category = selectedCategory {
-            filtered = filtered.filter { $0.category == category }
-        }
-
-        // Filter by type
-        if let type = selectedType {
-            filtered = filtered.filter { $0.type == type }
-        }
-
-        // Filter by search text
-        if !searchText.isEmpty {
-            filtered = filtered.filter {
-                $0.title.localizedCaseInsensitiveContains(searchText) ||
-                $0.description.localizedCaseInsensitiveContains(searchText) ||
-                $0.category.rawValue.localizedCaseInsensitiveContains(searchText)
-            }
-        }
-
-        contents = filtered
-    }
-
-    /// Set category filter
-    func setCategoryFilter(_ category: EducationCategory?) {
+    
+    /// Filter tips by category
+    func filterByCategory(_ category: EducationCategory) {
         selectedCategory = category
-        filterContents()
+        applyFilters()
     }
-
-    /// Set type filter
-    func setTypeFilter(_ type: EducationContentType?) {
-        selectedType = type
-        filterContents()
-    }
-
-    /// Update search text
-    func updateSearchText(_ text: String) {
+    
+    /// Search tips by text
+    func searchTips(_ text: String) {
         searchText = text
-        filterContents()
+        applyFilters()
     }
-
-    /// Get learning progress
-    func getLearningProgress() -> LearningProgress {
-        let totalContents = allContents.count
-        let completedContents = allContents.filter { $0.isCompleted }.count
-        let totalTimeSpent = allContents.filter { $0.isCompleted }.reduce(0) { $0 + $1.estimatedTime }
-
-        return LearningProgress(
-            totalContents: totalContents,
-            completedContents: completedContents,
-            totalTimeSpent: totalTimeSpent
-        )
-    }
-
-    /// Get contents by category
-    func getContentsByCategory(_ category: EducationCategory) -> [EducationContent] {
-        return allContents.filter { $0.category == category }
-    }
-
-    /// Get featured content (recent or recommended)
-    func getFeaturedContent() -> EducationContent? {
-        return allContents.sorted { $0.lastUpdated > $1.lastUpdated }.first
-    }
-
-    /// Mark content as completed
-    func markContentAsCompleted(_ contentId: String) {
-        if let index = allContents.firstIndex(where: { $0.id == contentId }) {
-            allContents[index] = EducationContent(
-                id: allContents[index].id,
-                title: allContents[index].title,
-                description: allContents[index].description,
-                category: allContents[index].category,
-                type: allContents[index].type,
-                difficulty: allContents[index].difficulty,
-                estimatedTime: allContents[index].estimatedTime,
-                isCompleted: true,
-                lastUpdated: Date()
-            )
-            filterContents()
-        }
-    }
-
+    
     /// Clear all filters
     func clearFilters() {
-        selectedCategory = nil
-        selectedType = nil
+        selectedCategory = .all
         searchText = ""
-        contents = allContents
+        applyFilters()
     }
-
-    /// Get categories with content count
-    func getCategoriesWithCount() -> [(category: EducationCategory, count: Int)] {
-        return EducationCategory.allCases.map { category in
-            let count = allContents.filter { $0.category == category }.count
-            return (category, count)
+    
+    /// Get tip by ID
+    func getTip(by id: Int) -> EducationTip? {
+        return tips.first { $0.id == id }
+    }
+    
+    /// Get random tip for quick display
+    func getRandomTip() -> EducationTip? {
+        return tips.randomElement()
+    }
+    
+    // MARK: - Private Methods
+    
+    private func setupSearchAndFilter() {
+        // Combine search text and category changes to filter tips
+        Publishers.CombineLatest($searchText, $selectedCategory)
+            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
+            .sink { [weak self] _, _ in
+                self?.applyFilters()
+            }
+            .store(in: &cancellables)
+    }
+    
+    private func applyFilters() {
+        var filtered = tips
+        
+        // Filter by category
+        if selectedCategory != .all {
+            filtered = filtered.filter { $0.category == selectedCategory.rawValue }
+        }
+        
+        // Filter by search text
+        if !searchText.isEmpty {
+            filtered = filtered.filter { tip in
+                tip.title.localizedCaseInsensitiveContains(searchText) ||
+                tip.description.localizedCaseInsensitiveContains(searchText) ||
+                tip.tags.contains { $0.localizedCaseInsensitiveContains(searchText) }
+            }
+        }
+        
+        filteredTips = filtered
+    }
+    
+    private func loadTipsFromJSON() {
+        guard let url = Bundle.main.url(forResource: "sustainability_tips", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else {
+            // Fallback to mock data if JSON file is not found
+            loadMockTips()
+            return
+        }
+        
+        do {
+            let decoder = JSONDecoder()
+            tips = try decoder.decode([EducationTip].self, from: data)
+            applyFilters()
+        } catch {
+            print("Error decoding tips: \(error)")
+            loadMockTips()
         }
     }
-
-    /// Get content types with count
-    func getTypesWithCount() -> [(type: EducationContentType, count: Int)] {
-        return EducationContentType.allCases.map { type in
-            let count = allContents.filter { $0.type == type }.count
-            return (type, count)
-        }
+    
+    private func loadMockTips() {
+        tips = [
+            EducationTip(
+                id: 1,
+                title: "Use lâmpadas LED",
+                description: "Substitua lâmpadas incandescentes por LED. Economiza até 80% de energia e dura 25 vezes mais.",
+                category: "energy",
+                impact: "high",
+                difficulty: "easy",
+                tags: ["energia", "casa", "economia"]
+            ),
+            EducationTip(
+                id: 2,
+                title: "Reduza o uso de ar-condicionado",
+                description: "Mantenha temperaturas entre 23-25°C e use ventiladores. Cada grau abaixo aumenta consumo em 10%.",
+                category: "energy",
+                impact: "high",
+                difficulty: "medium",
+                tags: ["energia", "ar-condicionado", "consumo"]
+            ),
+            EducationTip(
+                id: 3,
+                title: "Feche a torneira enquanto escova os dentes",
+                description: "Economiza até 12 litros de água por minuto. Pequenas ações fazem grande diferença.",
+                category: "water",
+                impact: "medium",
+                difficulty: "easy",
+                tags: ["água", "banheiro", "hábito"]
+            ),
+            EducationTip(
+                id: 4,
+                title: "Use transporte público ou bicicleta",
+                description: "Reduza emissões de CO2 optando por transporte sustentável ao invés de carro particular.",
+                category: "transport",
+                impact: "high",
+                difficulty: "medium",
+                tags: ["transporte", "co2", "mobilidade"]
+            ),
+            EducationTip(
+                id: 5,
+                title: "Separe o lixo reciclável",
+                description: "Recicle papel, plástico, vidro e metal. Contribua para reduzir o volume de lixo nos aterros.",
+                category: "waste",
+                impact: "high",
+                difficulty: "easy",
+                tags: ["reciclagem", "lixo", "meio-ambiente"]
+            )
+        ]
+        applyFilters()
+    }
+    
+    private func loadMockArticles() {
+        articles = [
+            EducationArticle(
+                id: "climate-change-basics",
+                title: "Mudanças Climáticas: O Básico",
+                subtitle: "Entenda os fundamentos das mudanças climáticas e como elas afetam nosso planeta",
+                content: "As mudanças climáticas referem-se a alterações de longo prazo nos padrões climáticos globais...",
+                category: "climate",
+                readingTime: 5,
+                imageIcon: "globe",
+                tags: ["clima", "aquecimento global", "ciência"]
+            ),
+            EducationArticle(
+                id: "renewable-energy",
+                title: "Energia Renovável em Casa",
+                subtitle: "Como implementar soluções de energia limpa no seu lar",
+                content: "A energia renovável está se tornando cada vez mais acessível para uso doméstico...",
+                category: "technology",
+                readingTime: 8,
+                imageIcon: "bolt.fill",
+                tags: ["energia solar", "sustentabilidade", "casa"]
+            ),
+            EducationArticle(
+                id: "sustainable-lifestyle",
+                title: "Vida Sustentável: Guia Prático",
+                subtitle: "Dicas práticas para adotar um estilo de vida mais sustentável",
+                content: "Viver de forma sustentável não significa abrir mão do conforto...",
+                category: "lifestyle",
+                readingTime: 12,
+                imageIcon: "house.fill",
+                tags: ["estilo de vida", "dicas", "sustentabilidade"]
+            )
+        ]
     }
 }
