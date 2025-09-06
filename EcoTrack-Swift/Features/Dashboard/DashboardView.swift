@@ -37,12 +37,15 @@ struct DashboardView: View {
                         }
                         .buttonStyle(PlainButtonStyle())
 
-                    DashboardCard(
-                        icon: "chart.bar.fill",
-                        title: "Simulador",
-                        subtitle: "Em breve",
-                        isComingSoon: true
-                    )
+                        NavigationLink(destination: SimulatorView()) {
+                            DashboardCard(
+                                icon: "chart.bar.fill",
+                                title: "Simulador",
+                                subtitle: "Calcular impacto ambiental",
+                                isComingSoon: false
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
 
                     DashboardCard(
                         icon: "book.fill",
