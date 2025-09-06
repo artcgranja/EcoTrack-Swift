@@ -1,0 +1,92 @@
+[
+  {
+    "id": 1,
+    "title": "Use lâmpadas LED",
+    "description": "Substitua lâmpadas incandescentes por LED. Economiza até 80% de energia e dura 25 vezes mais.",
+    "category": "energy",
+    "impact": "high",
+    "difficulty": "easy",
+    "tags": ["energia", "casa", "economia"]
+  },
+  {
+    "id": 2,
+    "title": "Reduza o uso de ar-condicionado",
+    "description": "Mantenha temperaturas entre 23-25°C e use ventiladores. Cada grau abaixo aumenta consumo em 10%.",
+    "category": "energy",
+    "impact": "high",
+    "difficulty": "medium",
+    "tags": ["energia", "ar-condicionado", "consumo"]
+  },
+  {
+    "id": 3,
+    "title": "Feche a torneira enquanto escova os dentes",
+    "description": "Economiza até 12 litros de água por minuto. Pequenas ações fazem grande diferença.",
+    "category": "water",
+    "impact": "medium",
+    "difficulty": "easy",
+    "tags": ["água", "banheiro", "hábito"]
+  },
+  {
+    "id": 4,
+    "title": "Use transporte público ou bicicleta",
+    "description": "Reduza emissões de CO2 optando por transporte sustentável ao invés de carro particular.",
+    "category": "transport",
+    "impact": "high",
+    "difficulty": "medium",
+    "tags": ["transporte", "co2", "mobilidade"]
+  },
+  {
+    "id": 5,
+    "title": "Separe o lixo reciclável",
+    "description": "Recicle papel, plástico, vidro e metal. Contribua para reduzir o volume de lixo nos aterros.",
+    "category": "waste",
+    "impact": "high",
+    "difficulty": "easy",
+    "tags": ["reciclagem", "lixo", "meio-ambiente"]
+  },
+  {
+    "id": 6,
+    "title": "Reduza o consumo de carne vermelha",
+    "description": "Uma refeição vegetariana por semana economiza cerca de 200kg de CO2 por ano.",
+    "category": "food",
+    "impact": "high",
+    "difficulty": "medium",
+    "tags": ["alimentação", "co2", "sustentabilidade"]
+  },
+  {
+    "id": 7,
+    "title": "Desligue aparelhos da tomada",
+    "description": "Aparelhos em standby consomem energia. Use benjamins ou desligue completamente.",
+    "category": "energy",
+    "impact": "medium",
+    "difficulty": "easy",
+    "tags": ["energia", "consumo", "standby"]
+  },
+  {
+    "id": 8,
+    "title": "Reutilize sacolas e embalagens",
+    "description": "Use sacolas reutilizáveis e evite embalagens descartáveis sempre que possível.",
+    "category": "waste",
+    "impact": "medium",
+    "difficulty": "easy",
+    "tags": ["reciclagem", "embalagens", "consumo"]
+  },
+  {
+    "id": 9,
+    "title": "Plante árvores ou jardins",
+    "description": "Árvores absorvem CO2 e melhoram a qualidade do ar. Comece com plantas em vasos.",
+    "category": "general",
+    "impact": "high",
+    "difficulty": "medium",
+    "tags": ["plantas", "co2", "qualidade-do-ar"]
+  },
+  {
+    "id": 10,
+    "title": "Economize água no banho",
+    "description": "Banho de 5 minutos consome cerca de 50 litros. Reduza para 40 litros economizando 10 litros.",
+    "category": "water",
+    "impact": "medium",
+    "difficulty": "easy",
+    "tags": ["água", "banho", "consumo"]
+  }
+]
